@@ -171,7 +171,7 @@ class CalendarPlugin:
         notes: Annotated[str, "Notes"] = ""
     ) -> str:
         return self.create_event(title, start_iso, end_iso, location, notes)
-    
+
     @kernel_function(
         name="calendar_delete_event",
         description="Alias for delete_event"
