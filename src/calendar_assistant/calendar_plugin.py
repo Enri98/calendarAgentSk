@@ -94,17 +94,6 @@ class CalendarPlugin:
 
     @kernel_function(
         name="delete_event",
-        description="Deletes an event."
-    )
-    def delete_event(
-        self,
-        event_id: Annotated[str, "The event ID"]
-    ) -> str:
-        success = db.delete_event(CALENDAR_DB_PATH, event_id)
-        return "Deleted." if success else "Failed."
-
-    @kernel_function(
-        name="delete_event",
         description="Deletes an event from the calendar."
     )
     def delete_event(
