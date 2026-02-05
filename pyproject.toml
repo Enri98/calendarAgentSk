@@ -1,0 +1,23 @@
+[project]
+name = "calendar-assistant"
+version = "0.1.0"
+description = "A simple local calendar assistant using Semantic Kernel and Gemini"
+requires-python = ">=3.11"
+dependencies = [
+    "semantic-kernel[google]>=1.2.0",
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.0.0",
+    "tzdata",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=7.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
