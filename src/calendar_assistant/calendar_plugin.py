@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 class CalendarPlugin:
     @kernel_function(
-        name="create_event",
+        name="create",
         description="Creates a new calendar event."
     )
     def create_event(
@@ -36,7 +36,7 @@ class CalendarPlugin:
             return f"Error: {str(e)}"
 
     @kernel_function(
-        name="list_events",
+        name="list",
         description="Lists events in a range."
     )
     def list_events(
@@ -49,13 +49,13 @@ class CalendarPlugin:
             start_ts = parse_iso_datetime_to_ts(start_iso)
             end_ts = parse_iso_datetime_to_ts(end_iso)
             events = db.list_events(CALENDAR_DB_PATH, start_ts, end_ts, query_text if query_text else None)
-            if not events: return "No events."
+            if not events: return "No events found."
             return "\n".join([f"- [{e.id[:8]}] {e.title}: {format_ts_to_local(e.start_ts)}" for e in events])
         except Exception as e:
             return f"Error: {str(e)}"
 
     @kernel_function(
-        name="get_event",
+        name="get",
         description="Gets event details."
     )
     def get_event(
@@ -67,7 +67,7 @@ class CalendarPlugin:
         return f"Event: {event.title} at {format_ts_to_local(event.start_ts)}"
 
     @kernel_function(
-        name="update_event",
+        name="update",
         description="Updates an event."
     )
     def update_event(
@@ -93,7 +93,7 @@ class CalendarPlugin:
             return f"Error: {str(e)}"
 
     @kernel_function(
-        name="delete_event",
+        name="delete",
         description="Deletes an event from the calendar."
     )
     def delete_event(

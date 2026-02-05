@@ -99,27 +99,13 @@ class CalendarAgent:
                 # Update cache
                 self.response_cache[normalized_input] = (time.time(), response_text)
 
-                # Clean history for Gemini: remove tool calls/results to avoid naming conflicts on subsequent turns
-                # We keep the User message and the final Assistant text response.
-                new_messages = []
-                for msg in self.history:
-                    # Keep System, User, and Assistant (if it has text content)
-                    if msg.role == AuthorRole.SYSTEM or msg.role == AuthorRole.USER:
-                        new_messages.append(msg)
-                    elif msg.role == AuthorRole.ASSISTANT and msg.content:
-                        # Only keep assistant messages that have actual text
-                        # (this excludes the intermediate messages that only contained tool calls)
-                        new_messages.append(msg)
-
-                self.history = ChatHistory()
-                for m in new_messages:
-                    self.history.add_message(m)
-
-                # Keep history from growing too large
-                if len(self.history) > 8:
-                    # Keep system, remove oldest pair
-                    self.history.messages.pop(1)
-                    self.history.messages.pop(1)
+                # Keep history from growing too large (max 12 messages)
+                # We remove from the middle to keep System (index 0) and local context
+                if len(self.history) > 12:
+                    # Remove oldest pair of User/Assistant (or ToolCall/ToolResult)
+                    # We remove indices 1 and 2 until size is okay
+                    while len(self.history) > 10:
+                        self.history.messages.pop(1)
 
                 return response_text
 
