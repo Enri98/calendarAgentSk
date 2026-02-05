@@ -55,8 +55,12 @@ class CalendarAgent:
         # Conversation History (limited)
         self.system_message = (
             f"You are a calendar assistant for the {APP_TIMEZONE} timezone. "
-            "You MUST use the calendar tools to manage events. "
-            "Never invent events. If a request is ambiguous, ask ONE clarifying question. "
+            "You have access to tools: create_event, list_events, get_event, update_event, delete_event, delete_multiple_events, get_current_time. "
+            "Use 'get_current_time' to check the current date/time. "
+            "When creating or listing events, YOU MUST CALCULATE the ISO 8601 start/end strings yourself from the user's natural language request. "
+            "DO NOT ask the user for ISO dates. "
+            "For multiple deletions, list them first to get their IDs, then use 'delete_multiple_events' with the comma-separated IDs. "
+            "Never invent events. Ask ONE clarification if needed. "
             "Be concise. Respond in plain text."
         )
         self.history = ChatHistory()
@@ -98,6 +102,20 @@ class CalendarAgent:
 
                 # Update cache
                 self.response_cache[normalized_input] = (time.time(), response_text)
+
+                # Sanitize history: remove Tool messages and ToolCall assistant messages
+                # This works around Gemini connector strictness on history structure
+                new_msgs = []
+                for msg in self.history:
+                    if msg.role == AuthorRole.TOOL:
+                        continue
+                    if msg.role == AuthorRole.ASSISTANT:
+                        # Keep only if it has text content
+                        if msg.content and len(msg.content.strip()) > 0:
+                            new_msgs.append(msg)
+                        continue
+                    new_msgs.append(msg)
+                self.history.messages = new_msgs
 
                 # Keep history from growing too large (max 12 messages)
                 # We remove from the middle to keep System (index 0) and local context

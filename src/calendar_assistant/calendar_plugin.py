@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 class CalendarPlugin:
     @kernel_function(
-        name="create",
+        name="create_event",
         description="Creates a new calendar event."
     )
     def create_event(
@@ -36,7 +36,7 @@ class CalendarPlugin:
             return f"Error: {str(e)}"
 
     @kernel_function(
-        name="list",
+        name="list_events",
         description="Lists events in a range."
     )
     def list_events(
@@ -55,7 +55,7 @@ class CalendarPlugin:
             return f"Error: {str(e)}"
 
     @kernel_function(
-        name="get",
+        name="get_event",
         description="Gets event details."
     )
     def get_event(
@@ -67,7 +67,7 @@ class CalendarPlugin:
         return f"Event: {event.title} at {format_ts_to_local(event.start_ts)}"
 
     @kernel_function(
-        name="update",
+        name="update_event",
         description="Updates an event."
     )
     def update_event(
@@ -93,7 +93,7 @@ class CalendarPlugin:
             return f"Error: {str(e)}"
 
     @kernel_function(
-        name="delete",
+        name="delete_event",
         description="Deletes an event from the calendar."
     )
     def delete_event(
@@ -102,3 +102,82 @@ class CalendarPlugin:
     ) -> str:
         success = db.delete_event(CALENDAR_DB_PATH, event_id)
         return "Event deleted." if success else "Event not found."
+
+    @kernel_function(
+        name="delete_multiple_events",
+        description="Deletes multiple events from the calendar."
+    )
+    def delete_multiple_events(
+        self,
+        event_ids: Annotated[str, "Comma-separated list of event IDs to delete"]
+    ) -> str:
+        ids = [eid.strip() for eid in event_ids.split(",") if eid.strip()]
+        count = 0
+        for eid in ids:
+            if db.delete_event(CALENDAR_DB_PATH, eid):
+                count += 1
+        return f"Deleted {count} events."
+
+    @kernel_function(
+        name="get_current_time",
+        description="Gets the current date and time."
+    )
+    def get_current_time(self) -> str:
+        from datetime import datetime
+        from src.calendar_assistant.models import TZ_ROME
+        return datetime.now(TZ_ROME).isoformat()
+
+    # --- Aliases to handle model hallucination of 'calendar_' prefix ---
+
+    @kernel_function(
+        name="calendar_list_events",
+        description="Alias for list_events"
+    )
+    def calendar_list_events(
+        self,
+        start_iso: Annotated[str, "Start ISO"],
+        end_iso: Annotated[str, "End ISO"],
+        query_text: Annotated[str, "Optional filter query"] = ""
+    ) -> str:
+        return self.list_events(start_iso, end_iso, query_text)
+
+    @kernel_function(
+        name="calendar_delete_multiple_events",
+        description="Alias for delete_multiple_events"
+    )
+    def calendar_delete_multiple_events(
+        self,
+        event_ids: Annotated[str, "Comma-separated list of event IDs to delete"]
+    ) -> str:
+        return self.delete_multiple_events(event_ids)
+
+    @kernel_function(
+        name="calendar_get_current_time",
+        description="Alias for get_current_time"
+    )
+    def calendar_get_current_time(self) -> str:
+        return self.get_current_time()
+
+    @kernel_function(
+        name="calendar_create_event",
+        description="Alias for create_event"
+    )
+    def calendar_create_event(
+        self,
+        title: Annotated[str, "The title of the event"],
+        start_iso: Annotated[str, "Start time (ISO format)"],
+        end_iso: Annotated[str, "End time (ISO format)"],
+        location: Annotated[str, "Location"] = "",
+        notes: Annotated[str, "Notes"] = ""
+    ) -> str:
+        return self.create_event(title, start_iso, end_iso, location, notes)
+    
+    @kernel_function(
+        name="calendar_delete_event",
+        description="Alias for delete_event"
+    )
+    def calendar_delete_event(
+        self,
+        event_id: Annotated[str, "The full ID of the event to delete"]
+    ) -> str:
+        return self.delete_event(event_id)
