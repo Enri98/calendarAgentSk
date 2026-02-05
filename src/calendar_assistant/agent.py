@@ -1,13 +1,31 @@
 import logging
 import time
+import asyncio
 from typing import List, Dict, Tuple
 from semantic_kernel import Kernel
 from semantic_kernel.connectors.ai.google.google_ai import GoogleAIChatCompletion
 from semantic_kernel.contents import ChatHistory
 from semantic_kernel.connectors.ai.function_choice_behavior import FunctionChoiceBehavior
+from semantic_kernel.schema.kernel_json_schema_builder import TYPE_MAPPING
 
-from calendar_assistant.config import GEMINI_API_KEY, GEMINI_MODEL, APP_TIMEZONE
-from calendar_assistant.calendar_plugin import CalendarPlugin
+# Fix for Gemini connector which expects uppercase types and no Unions in schemas
+TYPE_MAPPING.update({
+    str: "STRING",
+    int: "INTEGER",
+    float: "NUMBER",
+    bool: "BOOLEAN",
+    "str": "STRING",
+    "int": "INTEGER",
+    "float": "NUMBER",
+    "bool": "BOOLEAN",
+    dict: "OBJECT",
+    list: "ARRAY",
+    "dict": "OBJECT",
+    "list": "ARRAY",
+})
+
+from src.calendar_assistant.config import GEMINI_API_KEY, GEMINI_MODEL, APP_TIMEZONE
+from src.calendar_assistant.calendar_plugin import CalendarPlugin
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +105,7 @@ class CalendarAgent:
             return "I couldn't process that request."
 
         except Exception as e:
-            logger.error(f"Error in agent chat: {e}")
+            logger.error(f"Error in agent chat: {e}", exc_info=True)
             return f"Error: I encountered an issue while talking to the AI. {str(e)}"
 
     def reset(self):
@@ -95,3 +113,31 @@ class CalendarAgent:
         self.history.add_system_message(f"You are a calendar assistant for the {APP_TIMEZONE} timezone.")
         self.response_cache.clear()
         self.list_cache.clear()
+
+async def main():
+    agent = CalendarAgent()
+    print("--- Local Calendar Assistant (Gemini) ---")
+    print("Type 'exit' to quit, 'reset' to clear history.")
+
+    while True:
+        try:
+            user_input = input("\nYou: ").strip()
+            if not user_input:
+                continue
+            if user_input.lower() in ("exit", "quit"):
+                break
+            if user_input.lower() == "reset":
+                agent.reset()
+                print("Conversation reset.")
+                continue
+
+            response = await agent.chat(user_input)
+            print(f"Assistant: {response}")
+        except KeyboardInterrupt:
+            break
+        except Exception as e:
+            print(f"Error: {e}")
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.ERROR)
+    asyncio.run(main())
